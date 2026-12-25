@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maipa Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0c10;--panel:#11151b;--line:#262c33;--sub:#a6afbc;--dim:#8793a2;--fg:#f3f5f8;--accent:#75f4ca;--blue:#94a4ff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}button{border:0;background:transparent;cursor:pointer;padding:0}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p,dl,dd{margin:0}h1{font-size:clamp(32px,4vw,44px);line-height:1.14;letter-spacing:-.05em;font-weight:630}h2{font-size:18px;letter-spacing:-.025em;font-weight:600}h3{font-size:14px;font-weight:560}
+[hidden]{display:none!important}
+.wrap{width:min(1160px,92%);margin:auto}.row,nav,.brand,.tabs,button,.line,.legend,.metric{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}
+header{border-bottom:1px solid var(--line);background:#0d1014}nav{gap:48px;height:72px}.brand{font-size:19px;letter-spacing:-.65px;font-weight:600;gap:11px}.brand svg{width:34px;height:32px;fill:var(--accent);stroke:none}.brand span{font-weight:430;color:var(--sub);margin-left:-6px}
+.tabs{gap:26px;height:100%}.tabs button{height:100%;position:relative;color:var(--sub);font-weight:520;gap:8px}.tabs button[aria-pressed=true],.tabs button:hover{color:var(--fg)}.tabs button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:2px;background:var(--accent)}
+.connection{margin-left:auto;color:var(--sub);font-size:13px}.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}.connected .dot,.running .dot{background:var(--accent);box-shadow:0 0 11px #75f4ca55}
+main{padding:32px 0 40px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hero{position:relative;isolation:isolate;padding:36px 40px 40px;background:linear-gradient(105deg,#141a20 15%,#12181f 48%,#0b161d)}#wave{position:absolute;inset:0 0 0 auto;width:56%;height:100%;z-index:-1}
+.eyebrow{font:11px/1.4 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.sub{color:var(--sub);font-size:14px}.hero p{margin:10px 0 26px;max-width:490px}label{font-size:13px;display:block;margin-bottom:8px;font-weight:550}.line{gap:12px;flex-wrap:wrap}
+input{width:265px;min-width:0;height:50px;border:1px solid #3a424b;background:#0b0f14;border-radius:9px;padding:0 16px;font:18px var(--mono);letter-spacing:-.01em}
+.primary{height:50px;font-weight:610;border-radius:9px;background:var(--accent);color:#06271e;justify-content:center;padding:0 23px;white-space:nowrap;transition:background .15s}.primary:hover:not(:disabled){background:#abffde}.primary.stop{background:#ffb6ad;color:#38130d}.primary.stop:hover:not(:disabled){background:#ffd5cf}.primary svg{width:16px;height:16px}
+#error{background:#2b191e;border:1px solid #743c42;color:#ffc8c6;padding:13px 16px;border-radius:10px;margin-bottom:16px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1.86fr 1fr;gap:20px;margin-top:20px}.grid>*{min-width:0}.pad{padding:24px 26px}
+.badge{padding:4px 10px;border-radius:30px;border:1px solid #323943;font-size:12px;color:#bac3ce;gap:7px}.running{color:var(--accent);border-color:#264e44;background:#102920}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:23px 0 20px}.metric{font-size:13px;color:var(--sub);flex-direction:column;align-items:start;gap:3px}
+.num{font-size:24px;line-height:1.38;font-weight:550;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--fg)}.legend{font-size:12px;color:var(--sub);gap:16px}.legend .row{gap:6px}.sample{background:var(--accent);width:16px;height:2px;border-radius:1px}.val{background:var(--blue)}
+.plot{height:193px;position:relative;margin:11px 0 0}#chart{width:100%;height:100%}.center{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:13px}.center span{background:var(--panel);padding:6px 15px;border-radius:8px;text-align:center}.mini{color:var(--dim);font:12px var(--mono)}.foot{font-size:12px;color:var(--dim);margin:17px 0}
+.track{height:5px;border-radius:4px;overflow:hidden;background:#282e36;margin:17px 0 9px}.track div{height:100%;width:0;background:var(--accent);transition:width .5s}
+.description{font-size:13px;color:var(--sub);margin-top:9px;overflow-wrap:anywhere}.details{margin-top:12px}.details div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px}.details div:last-child{border:none}.details dt{color:var(--sub)}.details dd{text-align:right;overflow-wrap:anywhere;font:13px/1.5 var(--mono)}
+.steps{margin-top:23px}.step{display:flex;gap:16px;padding:19px 0;border-top:1px solid var(--line)}.step:last-child{padding-bottom:0}.step svg{margin-top:2px;color:var(--accent);width:20px;height:20px}.step p{margin-top:4px;color:var(--sub);font-size:13px}
+#playground{max-width:860px;margin:auto}#playground h1{font-size:31px}.chatpanel{margin-top:22px;display:flex;flex-direction:column;height:clamp(400px,68vh,900px)}#messages{flex:1;min-height:0;overflow:auto;padding:20px 28px}.message{padding:14px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.message b{display:block;color:var(--accent);font-size:12px;margin-bottom:4px}.message.user b{color:var(--sub)}.composer{display:flex;gap:10px;margin:15px;border:1px solid #363e49;background:var(--bg);border-radius:12px;align-items:end;padding:9px}.composer textarea{background:none;flex:1;min-width:0;resize:vertical;height:44px;max-height:140px;padding:10px;border:0;outline:none}.composer:focus-within{border-color:var(--accent)}.composer button{width:44px;height:44px;padding:0}.empty{text-align:center;max-width:340px;margin:100px auto 0;color:var(--sub)}.empty svg{display:block;width:32px;height:32px;color:var(--accent);margin:0 auto 15px}.secondary{color:var(--sub);font-size:13px}.secondary:hover{color:var(--fg)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.hero{padding:30px}#wave{opacity:.55;width:48%}.hero p{max-width:410px}.pad{padding:22px}.steps{margin-top:13px}}
+@media(max-width:700px){.wrap{width:92%}nav{flex-wrap:wrap;height:auto;gap:0;padding-top:13px}.tabs{width:100%;order:3;height:49px;margin-top:6px}.brand{font-size:17px}.brand svg{width:28px}.connection{font-size:12px}main{padding:18px 0}.hero{padding:24px 19px}.hero p{max-width:85%}#wave{width:50%;height:51%;opacity:.37}input{flex:1;width:140px;font-size:16px;padding:0 12px}.primary{padding:0 13px}.pad{padding:19px 15px}.grid{gap:15px;margin-top:15px}.metric{font-size:12px}.num{font-size:19px}.legend{gap:9px}.plot{height:155px}h2{font-size:16px}.line{gap:8px}}
+.modelrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;font-size:13px;color:var(--sub)}#savedModel{font:12px var(--mono);color:var(--fg);background:var(--panel);border:1px solid #3a424b;border-radius:8px;padding:10px;max-width:100%;min-width:0;text-overflow:ellipsis}#savedModel:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#savedModel:disabled{opacity:.58}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Studio">
+<div class="brand"><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M0 31 14 3h8L8 31zm13 0L27 3h8L21 31zm13 0 7-14 7 14z"/></svg>Maipa <span>Studio</span></div>
+<div class="tabs"><button aria-pressed="true" id="trainTab"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>Training</button><button id="chatTab" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/></svg>Playground</button></div>
+<div class="row connection" id="connection"><i class="dot"></i><span id="network">Connecting</span></div>
+</nav></header>
+<main class="wrap"><div id="error" role="alert" hidden></div>
+<section id="training">
+<div class="hero panel">
+<canvas id="wave" aria-hidden="true"></canvas>
+<div class="eyebrow">MLX &nbsp; / &nbsp; Local training</div>
+<h1>Train a model</h1>
+<p class="sub">Choose a size. Studio searches Hugging Face, ranks sample answers and trains on this Mac.</p>
+<form id="trainForm"><label for="params">Parameter count</label>
+<div class="line"><input id="params" type="text" inputmode="numeric" autocomplete="off" value="4,000,000" required>
+<button class="primary" id="start"><svg viewBox="0 0 20 20" fill="currentColor" style="fill:currentColor;stroke:none"><path d="M4 3a1 1 0 0 1 1.5-.86l12 7a1 1 0 0 1 0 1.72l-12 7A1 1 0 0 1 4 17Z"/></svg><span>Start training</span></button>
+<button type="button" id="stop" class="primary stop" hidden><svg viewBox="0 0 20 20" style="fill:currentColor"><rect x="4" y="4" width="12" height="12" rx="2"/></svg>Stop training</button></div>
+<div id="capacity" role="status" style="margin-top:12px;max-width:530px;line-height:1.5;font-size:13px;overflow-wrap:anywhere"></div>
+</form></div>
+<div class="grid">
+<section class="panel pad"><div class="row between"><h2>Training progress</h2><div class="badge row" id="status"><i class="dot"></i><span id="phase">Idle</span></div></div>
+<div class="metrics">
+<div class="metric">Training loss<span class="num" id="loss">—</span></div>
+<div class="metric">Validation loss<span class="num" id="valid">—</span></div>
+<div class="metric">Tokens / sec<span class="num" id="tps">—</span></div>
+</div>
+<div class="row between"><h3>Loss by step</h3><div class="legend"><span class="row"><i class="sample"></i>Training</span><span class="row"><i class="sample val"></i>Validation</span></div></div>
+<div class="plot"><canvas id="chart" role="img" aria-label="Training and validation loss by step"></canvas><div class="center" id="plotEmpty"><span>Waiting for the first step</span></div></div>
+<div class="track"><div id="bar"></div></div>
+<div class="row between mini"><span id="steps">Step 0</span><span id="eta">0%</span></div>
+</section>
+<aside class="panel pad"><div class="row between"><h2 id="detailsHeading">Automatic setup</h2><svg viewBox="0 0 24 24" style="color:var(--sub)"><path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2"/><circle cx="13.5" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="18" r="2"/></svg></div>
+<p class="description" id="summary" role="status"></p>
+<div class="steps" id="guide">
+<div class="step"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><div><h3>Find training data</h3><p>Search the Hub and score training samples for your model size.</p></div></div>
+<div class="step"><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 10 10 5 10-5M2 17l10 5 10-5"/></svg><div><h3>Size the network</h3><p>Fit the architecture to your target parameter count.</p></div></div>
+<div class="step"><svg viewBox="0 0 24 24"><path d="m7 12 3 3 7-7"/><circle cx="12" cy="12" r="9"/></svg><div><h3>Validate and save</h3><p>Track performance on held-out examples and save a checkpoint.</p></div></div>
+</div><dl class="details" id="details"></dl>
+</aside></div>
+</section>
+<section id="playground" hidden><div class="row between"><h1>Playground</h1><button class="secondary" id="clear">Clear chat</button></div><label class="modelrow">Saved model<select id="savedModel" disabled><option value="">No saved models</option></select></label><p class="description" id="chatStatus"></p>
+<div class="panel chatpanel"><div id="messages" role="log"><div id="emptyChat" class="empty"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/></svg><span id="chatHint">Train a model to try it here.</span></div></div>
+<form id="chatForm" class="composer"><textarea id="prompt" rows="1" aria-label="Message" placeholder="Ask your model…" disabled maxlength="2000"></textarea><button class="primary" id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.5"/></svg></button></form></div></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US'), num=n=>typeof n==='number'&&Number.isFinite(n);
+function surface(id){
+ const c=$(id),d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;
+ c.width=Math.floor(w*d);c.height=Math.floor(h*d); const ctx=c.getContext('2d');ctx.scale(d,d);return [ctx,w,h];
+}
+function wave(){
+ if($('training').hidden)return;
+ const [c,w,h]=surface('wave');
+ const glow=c.createRadialGradient(w*.67,h*.47,0,w*.67,h*.47,w*.48);
+ glow.addColorStop(0,'#177c8233');glow.addColorStop(1,'#177c8200');c.fillStyle=glow;c.fillRect(0,0,w,h);
+ for(let x=8;x<w;x+=20)for(let y=8;y<h;y+=20){c.fillStyle='rgba(163,205,236,'+(.18*x/w)+')';c.fillRect(x,y,1,1)}
+ for(let j=0;j<=86;j++){
+  const k=j/86;const g=c.createLinearGradient(w*.15,0,w,0);
+  g.addColorStop(0,'#6376ff');g.addColorStop(.43,'#62baff');g.addColorStop(.69,'#65f4ce');g.addColorStop(1,'#97ffd7');
+  c.strokeStyle=g;c.globalAlpha=.27+.4*Math.pow(Math.cos(k*7),2);c.lineWidth=.95;c.beginPath();
+  for(let i=0;i<=340;i++){
+   const x=i/340, y=.51+.26*Math.sin(6*x-2.5+k*2.5)+.18*Math.cos(9*x+k*2.9)-.29*Math.exp(-((x-.65)**2)/.025)+.25*(k-.5);
+   c.lineTo(x*w,h*y);
+  }c.stroke()
+ }
+ c.globalAlpha=1;c.globalCompositeOperation='destination-in';const fade=c.createLinearGradient(0,0,w*.41,0);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');c.fillStyle=fade;c.fillRect(0,0,w,h);
+}
+let s={},online=false,busy=false,asking=false,edited=false;
+function chart(){
+ if($('training').hidden)return;
+ const [c,w,h]=surface('chart'), data=s.history||[], Y=h-30,X=w-52;
+ const vals=data.flatMap(x=>[x.loss,x.val_loss]).filter(num);
+ $('plotEmpty').hidden=!!vals.length;
+ const max=Math.max(...data.map(x=>x.step),1),low=vals.length?Math.min(...vals):0,high=vals.length?Math.max(...vals):1,pad=Math.max((high-low)*.1,.1),base=Math.max(0,low-pad),range=high+pad-base;
+ c.font='11px monospace';c.fillStyle='#97a3b2';c.strokeStyle='#282e36';
+ for(let i=0;i<=4;i++){
+  let y=10+Y*i/4;
+  c.beginPath();c.moveTo(38,y);c.lineTo(w-12,y);c.stroke();
+  if(vals.length){c.textAlign='left';c.fillText((base+range*(1-i/4)).toFixed(2),0,y+3);if(max>=4||!i||i===4){c.textAlign='center';c.fillText(String(Math.round(max*i/4)),38+X*i/4,h-2)}}
+ }
+ for(const [k,color] of [['loss','#75f4ca'],['val_loss','#94a4ff']]){
+  const points=data.filter(t=>num(t[k])).map(t=>[38+X*t.step/max,10+Y*(1-(t[k]-base)/range)]);
+  if(!points.length)continue;
+  c.lineWidth=2;c.strokeStyle=color;c.beginPath();for(const p of points)c.lineTo(...p);c.stroke();c.fillStyle=color;c.beginPath();c.arc(...points.at(-1),3,0,Math.PI*2);c.fill()
+ }
+}
+function text(id,val){$(id).textContent=val}
+function error(msg){text('error',msg);$('error').hidden=!msg}
+function active(){return ['preparing','training','stopping'].includes(s.state)}
+function buttons(){
+ const running=active(),canChat=online&&s.ready&&!running&&!asking&&!busy;
+ $('savedModel').disabled=busy||asking||running||!online||!$('savedModel').querySelector('option:not([value=""])');
+ $('params').disabled=busy||running;$('start').hidden=running;$('stop').hidden=!running;
+ $('start').disabled=busy||!online||asking;$('stop').disabled=busy||!online||s.state==='stopping';
+ $('send').disabled=$('prompt').disabled=!canChat;$('clear').disabled=asking;
+}
+function timeLabel(sec){return Math.floor(sec/60)+'m '+Math.floor(sec%60)+'s'}
+function render(){
+ $('connection').classList.toggle('connected',online);text('network',online?'Local server':'Reconnecting');
+ buttons();
+ if(!online)return;
+ if(s.target&&(!edited||active()))$('params').value=BigInt(s.target).toLocaleString('en-US');
+ capacity();
+ $('status').classList.toggle('running',active());text('phase',s.state[0].toUpperCase()+s.state.slice(1));
+ text('loss',num(s.loss)?s.loss.toFixed(3):'—');text('valid',num(s.val_loss)?s.val_loss.toFixed(3):'—');text('tps',num(s.tokens_s)?fmt(s.tokens_s):'—');
+ const pct=s.steps?Math.min(100,(s.step||0)*100/s.steps):0;
+ $('bar').style.width=pct+'%';text('steps','Step '+fmt(s.step||0)+(s.steps?' / '+fmt(s.steps):''));text('eta',(active()&&s.steps_s>0&&s.steps?'ETA '+timeLabel(Math.max(0,s.steps-(s.step||0))/s.steps_s)+' · ':'')+Math.floor(pct)+'%');
+ const idle=s.state==='idle';
+ $('guide').hidden=!idle;text('detailsHeading',idle?'Automatic setup':'Run details');text('summary',idle?'':s.detail||'');$('summary').style.color=s.state==='error'?'#ffad9f':'';
+ const details=$('details');details.replaceChildren();
+ if(!idle){
+ const items=[['Parameters',s.params],['Training examples',s.train_count],['Validation examples',s.val_count],['Layers',s.layers],['Context',s.context],['Vocabulary',s.vocab],['Batch size',s.batch],['Steps / sec',num(s.steps_s)?s.steps_s.toFixed(1):null],['Learning rate',num(s.lr)?s.lr.toExponential(2):null],['Best loss',num(s.best_loss)?s.best_loss.toFixed(3):null],['Best step',s.best_step],['Epoch',num(s.epoch)?s.epoch.toFixed(2):null],['Elapsed',timeLabel(s.elapsed||0)],['Device',s.device],['Sources',s.sources?.join(' · ')]];
+ for(const [name,val] of items){if(val==null||val==='')continue;const row=document.createElement('div');for(const [tag,v] of [['dt',name],['dd',num(val)?fmt(val):val]]){const el=document.createElement(tag);el.textContent=v;row.append(el)}details.append(row)}
+ }
+ text('chatStatus',s.ready?'Best saved checkpoint · Each prompt is independent.':'No active checkpoint');
+ text('chatHint',s.ready?'Send a prompt to test your model.':active()?'Chat opens when training finishes.':'Train a model to try it here.');
+ chart()
+}
+async function api(route,data){
+ const res=await fetch('/api/'+route,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
+ const body=await res.json();if(!res.ok||body.error)throw Error(body.error||'Request failed');return body;
+}
+let revision=0,modelRequest=0;
+async function models(){
+ const request=++modelRequest,menu=$('savedModel');
+ try{
+  const {runs}=await api('runs');
+  if(request!==modelRequest)return;
+  menu.replaceChildren();
+  if(!s.ready||!runs.length)menu.add(new Option(runs.length?'Choose a saved model':'No saved models',''));
+  for(const {run,params,best_loss} of runs){
+   const stamp=run.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-.+$/,'$1-$2-$3 $4:$5:$6');
+   const label=fmt(params)+' params · '+stamp+(num(best_loss)?' · '+best_loss.toFixed(3)+' loss':'');
+   menu.add(new Option(label,run));
+  }
+  menu.value=s.ready?s.run:'';
+  buttons()
+ }catch(e){if(request===modelRequest)error(e.message)}
+}
+$('savedModel').onchange=async e=>{
+ const run=e.target.value;
+ if(run&&run!==s.run)await command('select',{run});
+ e.target.value=s.ready?s.run:''
+};
+async function poll(){
+ const r=++revision;
+ try{const next=await api('status');if(r!==revision)return;const changed=s.run!==next.run||s.ready!==next.ready;
+ if(s.run!==next.run){$('clear').onclick();$('prompt').value=''}
+ s=next;online=true;if(changed&&!$('playground').hidden)models()}
+ catch{if(r!==revision)return;online=false}
+ render()
+}
+async function command(name,data){
+ busy=true;buttons();error('');
+ try{await api(name,data);edited=false;await poll()}catch(e){error(e.message)}
+ finally{busy=false;buttons()}
+}
+let resources=null;
+function requested(){
+ const raw=$('params').value.trim();
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw))return 0n;
+ return BigInt(raw.replaceAll(',',''))
+}
+function capacity(){
+ const n=requested(), el=$('capacity');
+ const start=$('start').querySelector('span');
+ const gib=1073741824n, memory=n*24n+gib, disk=n*8n+gib/2n;
+ const size=x=>Number(x)>1e18?'over 1 billion GiB':(Number(x)/Number(gib)).toFixed(1)+' GiB';
+ const risks=[];
+ if(n&&n<546n)risks.push('The smallest available network has 546 parameters.');
+ if(resources&&memory>BigInt(resources.ram)*8n/10n)risks.push('Training may exhaust memory or freeze your Mac ('+size(memory)+' estimated, '+size(resources.ram)+' installed).');
+ if(resources&&disk>BigInt(resources.free))risks.push('Saving may fill the disk ('+size(disk)+' estimated, '+size(resources.free)+' free).');
+ el.style.color=risks.length?'#ffca82':'var(--sub)';
+ el.textContent=risks.length?risks.join(' '):n?'Estimated peak usage · '+size(memory)+' memory · '+size(disk)+' disk':'';
+ start.textContent=risks.length?'Train anyway':'Start training'
+}
+async function checkSpace(){
+ try{resources=await api('resources');capacity()}catch{}
+}
+checkSpace();setInterval(checkSpace,30000);
+$('params').oninput=()=>{edited=true;error('');capacity()};
+$('trainForm').onsubmit=e=>{
+ e.preventDefault();const n=requested();
+ if(!n)return error('Enter a positive whole number.');
+ command('train',{params:n.toString()})
+};
+$('stop').onclick=()=>command('stop',{});
+function tab(play){
+ $('training').hidden=play;$('playground').hidden=!play;$('trainTab').setAttribute('aria-pressed',!play);$('chatTab').setAttribute('aria-pressed',play);error('');
+ if(play){models();$('prompt').focus()}else{wave();chart()}
+}
+$('trainTab').onclick=()=>tab(false);$('chatTab').onclick=()=>tab(true);
+function message(user,val){
+ const el=document.createElement('div'),b=document.createElement('b'),body=document.createElement('span');el.className='message'+(user?' user':'');b.textContent=user?'You':'Maipa';body.textContent=val;el.append(b,body);$('messages').append(el);el.scrollIntoView({block:'nearest'});return body
+}
+$('clear').onclick=()=>{document.querySelectorAll('.message').forEach(m=>m.remove());$('emptyChat').hidden=false};
+$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('chatForm').requestSubmit()}};
+$('chatForm').onsubmit=async e=>{
+ e.preventDefault();const q=$('prompt').value.trim();if(!q||$('send').disabled)return;
+ asking=true;buttons();$('prompt').value='';$('emptyChat').hidden=true;message(true,q);const reply=message(false,'Generating…');
+ try{reply.textContent=(await api('chat',{message:q})).answer||'No text generated.'}
+ catch(e){reply.textContent=e.message}
+ finally{asking=false;buttons();$('prompt').focus();$('messages').scrollTop=$('messages').scrollHeight}
+};
+window.addEventListener('resize',()=>{wave();chart()});buttons();wave();chart();poll();setInterval(()=>{if(!busy)poll()},1200);
+</script></body></html>
