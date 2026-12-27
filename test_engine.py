@@ -1,8 +1,12 @@
 """Regression tests for the MLX studio, isolated from saved runs."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 import numpy as np
+# CUDA multiplies matrices in reduced-precision TF32 by default. Compare at full precision.
+os.environ.setdefault('MLX_ENABLE_TF32','0')
 import fast_engine as engine
 from mlx.utils import tree_flatten
 
@@ -15,6 +19,14 @@ class EngineTests(unittest.TestCase):
             if target<=4000000:
                 weights=engine.Decoder(plan).parameters()
                 self.assertEqual(sum(x.size for _,x in tree_flatten(weights)),plan['params'])
+
+    def test_device_label(self):
+        mx=engine.mx
+        for device,cuda,label in ((mx.gpu,True,'NVIDIA GPU · MLX CUDA'),(mx.gpu,False,'Apple GPU · MLX'),
+                                  (mx.cpu,False,'CPU · MLX')):
+            with patch.object(mx,'default_device',return_value=mx.Device(device)), \
+                 patch.object(mx.cuda,'is_available',return_value=cuda):
+                self.assertEqual(engine.plan(100000)['device'],label)
 
     def test_bucket_and_mask(self):
         pairs=[('apple','fruit'),('bread','food'),('hello','hey')]

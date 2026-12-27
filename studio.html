@@ -48,7 +48,7 @@ input{width:265px;min-width:0;height:50px;border:1px solid #3a424b;background:#0
 <canvas id="wave" aria-hidden="true"></canvas>
 <div class="eyebrow">MLX &nbsp; / &nbsp; Local training</div>
 <h1>Train a model</h1>
-<p class="sub">Choose a size. Studio searches Hugging Face, ranks sample answers and trains on this Mac.</p>
+<p class="sub">Choose a size. Studio searches Hugging Face, ranks sample answers and trains on this computer.</p>
 <form id="trainForm"><label for="params">Parameter count</label>
 <div class="line"><input id="params" type="text" inputmode="numeric" autocomplete="off" value="4,000,000" required>
 <button class="primary" id="start"><svg viewBox="0 0 20 20" fill="currentColor" style="fill:currentColor;stroke:none"><path d="M4 3a1 1 0 0 1 1.5-.86l12 7a1 1 0 0 1 0 1.72l-12 7A1 1 0 0 1 4 17Z"/></svg><span>Start training</span></button>
@@ -208,7 +208,8 @@ function capacity(){
  const size=x=>Number(x)>1e18?'over 1 billion GiB':(Number(x)/Number(gib)).toFixed(1)+' GiB';
  const risks=[];
  if(n&&n<546n)risks.push('The smallest available network has 546 parameters.');
- if(resources&&memory>BigInt(resources.ram)*8n/10n)risks.push('Training may exhaust memory or freeze your Mac ('+size(memory)+' estimated, '+size(resources.ram)+' installed).');
+ const installed=resources&&(resources.vram||resources.ram);
+ if(installed&&memory>BigInt(installed)*8n/10n)risks.push('Training may exhaust '+(resources.vram?'GPU memory':'memory or freeze your computer')+' ('+size(memory)+' estimated, '+size(installed)+' installed).');
  if(resources&&disk>BigInt(resources.free))risks.push('Saving may fill the disk ('+size(disk)+' estimated, '+size(resources.free)+' free).');
  el.style.color=risks.length?'#ffca82':'var(--sub)';
  el.textContent=risks.length?risks.join(' '):n?'Estimated peak usage · '+size(memory)+' memory · '+size(disk)+' disk':'';

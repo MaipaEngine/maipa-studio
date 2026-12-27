@@ -1,4 +1,4 @@
-"""A small, local, decoder-only language model for Apple silicon."""
+"""A small, local, decoder-only language model for Apple silicon and NVIDIA GPUs."""
 from functools import partial
 from itertools import islice
 import json
@@ -15,6 +15,12 @@ from tokenizers import Tokenizer, models, trainers, pre_tokenizers, decoders
 
 SPECIAL = ['<|pad|>', '<|user|>', '<|answer|>', '<|end|>']
 PAD, USER, ANSWER, END = range(4)
+
+
+def _device():
+    if mx.default_device()!=mx.gpu:
+        return 'CPU · MLX'
+    return 'NVIDIA GPU · MLX CUDA' if mx.cuda.is_available() else 'Apple GPU · MLX'
 
 
 def plan(target):
@@ -36,7 +42,7 @@ def plan(target):
         return dict(params=n,target=target,layers=depth,width=d,heads=1,vocab=260,
                     ff=[units//depth+int(i<units%depth) for i in range(depth)],
                     context=128,batch=16,steps=1000,lr=.002,
-                    device='Apple GPU · MLX' if mx.default_device()==mx.gpu else 'CPU · MLX')
+                    device=_device())
     context = 128 if target < 3e6 else 192 if target < 10e6 else 256
     batch = 16 if target < 3e6 else 8 if target < 25e6 else 4
     desired_vocab = min(16384, max(384, round(math.sqrt(min(target,10**10))*1.5/64)*64))
@@ -66,7 +72,7 @@ def plan(target):
                 heads=d//(64 if d>=256 and d%64==0 else 32),
                 vocab=desired_vocab,context=context,batch=batch,steps=steps,
                 lr=round(.0016*math.sqrt(128/d),6),
-                device='Apple GPU · MLX' if mx.default_device()==mx.gpu else 'CPU · MLX')
+                device=_device())
 
 
 class Block(nn.Module):
@@ -237,7 +243,7 @@ def train(target,pairs,out,report,stop,steps=None,val_pairs=None):
     warmup = max(1,min(200,steps//20))
     interval = max(1,min(500,steps//10))
     log_every = max(1,min(25,steps//100))
-    emit('Compiling Metal kernels')
+    emit('Compiling GPU kernels' if mx.default_device()==mx.gpu else 'Compiling training step')
     tick = time.monotonic()
     count = seen = tokens = 0
     pending = []
@@ -252,7 +258,7 @@ def train(target,pairs,out,report,stop,steps=None,val_pairs=None):
         lr *= .5**min(2,stale//2)
         loss = update(mx.array(sample),mx.array(lr,dtype=mx.float32))
         # Schedule updates asynchronously. Only read back the small loss scalars
-        # at a reporting boundary; Metal can work while Python prepares the next batch.
+        # at a reporting boundary; the GPU can work while Python prepares the next batch.
         mx.async_eval(loss,state)
         pending.append(loss)
         count += 1

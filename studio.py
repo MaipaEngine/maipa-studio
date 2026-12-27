@@ -1,10 +1,15 @@
 """AIAI loopback-only studio. Serves a single local training queue."""
-import json, shutil, subprocess, sys, threading, time, uuid, traceback
+import hmac, json, os, shutil, subprocess, sys, threading, time, uuid, traceback
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 ROOT=Path(__file__).resolve().parent
 RUNS=ROOT/'studio_runs'
+# Remote access behind an HTTPS proxy. Both are required; every request then needs the token.
+TOKEN=os.environ.get('STUDIO_TOKEN','')
+PUBLIC_HOST=os.environ.get('STUDIO_PUBLIC_HOST','')
 ACTIVE=('preparing','training','stopping')
 lock=threading.RLock()
 gpu=threading.Lock()
@@ -12,6 +17,19 @@ status=dict(state='idle',history=[],sources=[],ready=False,elapsed=0,detail='Rea
 current=None
 started=0
 worker=None
+
+def resources():
+    """Installed RAM, free disk and, with an NVIDIA driver, dedicated GPU memory."""
+    result=dict(ram=os.sysconf('SC_PAGE_SIZE')*os.sysconf('SC_PHYS_PAGES'),free=shutil.disk_usage(ROOT).free)
+    if sys.platform=='linux':
+        try:
+            text=subprocess.check_output(['nvidia-smi','--query-gpu=memory.total','--format=csv,noheader,nounits'],
+                                         text=True,timeout=10,stderr=subprocess.DEVNULL)
+            # MiB per GPU. Training uses one GPU, so warn against the smallest.
+            result['vram']=min(int(line) for line in text.splitlines() if line.strip())*1024**2
+        except (OSError,ValueError,subprocess.SubprocessError):
+            pass  # No driver, or unified memory reported as [N/A]: use system RAM.
+    return result
 
 def load_latest():
     global current
@@ -153,17 +171,40 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
     def valid(self):
+        if TOKEN:
+            # The proxy may rewrite Host, so never treat a local Host as trusted here.
+            try:
+                cookie=SimpleCookie(self.headers.get('Cookie','')).get('studio')
+            except CookieError:
+                return False
+            return (cookie is not None and hmac.compare_digest(cookie.value.encode(),TOKEN.encode())
+                    and self.headers.get('Origin') in (None,'https://'+PUBLIC_HOST))
         port=self.server.server_port
         hosts=(f'127.0.0.1:{port}',f'localhost:{port}')
         return self.headers.get('Host') in hosts and self.headers.get('Origin') in (None,*('http://'+h for h in hosts))
+    def login(self):
+        """Swap the token in a private link for a cookie, then drop it from the address."""
+        url=urlsplit(self.path)
+        key=parse_qs(url.query).get('key',[''])[0]
+        if not TOKEN or url.path!='/' or not hmac.compare_digest(key.encode(),TOKEN.encode()):
+            return False
+        self.send_response(303)
+        self.send_header('Location','/')
+        self.send_header('Set-Cookie',f'studio={TOKEN}; Path=/; HttpOnly; Secure; SameSite=Lax')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Length','0')
+        self.end_headers()
+        return True
     def do_GET(self):
+        if self.login():
+            return
         if not self.valid():
-            return self.respond({'error':'Local requests only'},403)
+            return self.respond({'error':'Open Studio with its private link' if TOKEN else 'Local requests only'},403)
         if self.path=='/':
             return self.respond((ROOT/'studio.html').read_bytes())
         if self.path=='/api/resources':
-            ram=int(subprocess.check_output(['/usr/sbin/sysctl','-n','hw.memsize']))
-            return self.respond(dict(ram=ram,free=shutil.disk_usage(ROOT).free))
+            return self.respond(resources())
         if self.path=='/api/runs':
             runs=[]
             for f in sorted(RUNS.glob('*/summary.json'),reverse=True):
@@ -218,8 +259,10 @@ class Handler(BaseHTTPRequestHandler):
             self.respond({'error':str(exc)},500)
 
 def main():
+    if bool(TOKEN)!=bool(PUBLIC_HOST) or TOKEN and (len(TOKEN)<32 or not TOKEN.isalnum()):
+        sys.exit('Set STUDIO_PUBLIC_HOST and a STUDIO_TOKEN of at least 32 letters and digits together.')
     load_latest()
-    with ThreadingHTTPServer(('127.0.0.1',8080),Handler) as server:
+    with ThreadingHTTPServer(('0.0.0.0' if TOKEN else '127.0.0.1',8080),Handler) as server:
         print('Maipa Studio · http://127.0.0.1:8080',flush=True)
         if '--open' in sys.argv:
             import webbrowser
