@@ -41,6 +41,32 @@ class StudioAPI(unittest.TestCase):
         self.request("/api/stop", 403, "{}", Origin="http://example.com")
         self.request("/api/train", 403, "{}", **{"Content-Type":"text/plain"})
 
+    def test_remote_token(self):
+        token = "a"*32
+        good = f"studio={token}"
+        with patch.object(studio, "TOKEN", token), patch.object(studio, "PUBLIC_HOST", "x.example"):
+            self.request("/api/status", 403)
+            self.request("/api/status", 403, Cookie="studio=wrong")
+            self.request("/?key=wrong", 403)
+            self.request("/api/status", 200, Cookie=good, Host="x.example")
+            self.request("/api/stop", 200, "{}", Cookie=good, Origin="https://x.example")
+            self.request("/api/stop", 403, "{}", Cookie=good, Origin="https://evil.example")
+            conn = http.client.HTTPConnection(*self.server.server_address, timeout=3)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/?key="+token)
+            response = conn.getresponse()
+            self.assertEqual((response.status, response.headers["Location"]), (303, "/"))
+            self.assertIn(good+";", response.headers["Set-Cookie"])
+
+    def test_resources(self):
+        self.assertGreater(self.request("/api/resources", 200)["ram"], 0)
+        with patch.object(studio.sys, "platform", "linux"):
+            with patch.object(studio.subprocess, "check_output", return_value="24564\n16384\n"):
+                self.assertEqual(studio.resources()["vram"], 16384*1024**2)
+            for failure in (dict(side_effect=FileNotFoundError), dict(return_value="[N/A]\n")):
+                with patch.object(studio.subprocess, "check_output", **failure):
+                    self.assertNotIn("vram", studio.resources())
+
     def test_invalid_targets(self):
         with patch.object(studio, "run") as run:
             for n in [None, True, 0, -1, 100000.5, "abc"]:

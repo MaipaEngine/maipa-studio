@@ -1,4 +1,4 @@
-"""GPU jobs run in their own process so Metal memory is released on exit."""
+"""GPU jobs run in their own process so GPU memory is released on exit."""
 import json
 import sys
 from pathlib import Path
