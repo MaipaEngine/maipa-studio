@@ -169,7 +169,18 @@ def _loss(model,batch):
 
 def _save(model,out,config):
     weights = out/'next.safetensors'
-    model.save_weights(str(weights))
+    if mx.cuda.is_available():
+        # Saving moves the saved arrays into pageable host/GPU memory, and MLX's cache
+        # would hand those buffers to later steps. On a full GPU they then page over
+        # PCIe forever. Save short-lived copies and drop their buffers.
+        mx.clear_cache()
+        copies = {k:v+0 for k,v in tree_flatten(model.parameters())}
+        mx.eval(copies)
+        mx.save_safetensors(str(weights),copies)
+        del copies
+        mx.clear_cache()
+    else:
+        model.save_weights(str(weights))
     weights.replace(out/'model.safetensors')
     tmp = out/'config.tmp'
     tmp.write_text(json.dumps(config,indent=2))
@@ -227,6 +238,10 @@ def train(target,pairs,out,report,stop,steps=None,val_pairs=None):
     state = [model.state,opt.state]
     mx.eval(state)
     grad = nn.value_and_grad(model,_loss)
+    cuda = mx.cuda.is_available()
+    if cuda:
+        # Leave room outside MLX's pool for kernels, cuDNN and allocator fragmentation.
+        mx.set_memory_limit(int(mx.device_info()['total_memory']*.8))
 
     @partial(mx.compile,inputs=state,outputs=state)
     def update(batch,rate):
@@ -259,7 +274,9 @@ def train(target,pairs,out,report,stop,steps=None,val_pairs=None):
         loss = update(mx.array(sample),mx.array(lr,dtype=mx.float32))
         # Schedule updates asynchronously. Only read back the small loss scalars
         # at a reporting boundary; the GPU can work while Python prepares the next batch.
-        mx.async_eval(loss,state)
+        # On CUDA every queued step holds its own buffers, which can fill the GPU, so
+        # finish each step before queuing the next.
+        (mx.eval if cuda else mx.async_eval)(loss,state)
         pending.append(loss)
         count += 1
         seen += batch

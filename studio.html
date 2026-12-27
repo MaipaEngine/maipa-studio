@@ -204,7 +204,7 @@ function requested(){
 function capacity(){
  const n=requested(), el=$('capacity');
  const start=$('start').querySelector('span');
- const gib=1073741824n, memory=n*24n+gib, disk=n*8n+gib/2n;
+ const gib=1073741824n, memory=n*(resources&&resources.vram?40n:24n)+gib, disk=n*8n+gib/2n;
  const size=x=>Number(x)>1e18?'over 1 billion GiB':(Number(x)/Number(gib)).toFixed(1)+' GiB';
  const risks=[];
  if(n&&n<546n)risks.push('The smallest available network has 546 parameters.');
